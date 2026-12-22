@@ -492,7 +492,7 @@ button:active,a[href="/host/"]:active,.answer-card:active{transform:translateY(5
 
 <script>(()=>{const K={'/api/quiz':'toquiz_quiz','/api/bg':'toquiz_bg'};window.fetch=async(u,o={})=>{const k=K[u];if(o.method==='POST'){try{localStorage.setItem(k,o.body)}catch(e){}return new Response('{}')}const v=localStorage.getItem(k);if(u==='/api/bg')return new Response('',{status:404});return new Response(v||'[]')};
 addEventListener('load',()=>{const b=localStorage.getItem('toquiz_bg');if(b){document.body.classList.add('has-bg');document.body.style.backgroundImage=`url(${b})`}
-document.querySelectorAll('a[href="/host/"]').forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById('save-quiz-btn').click();alert('To host, double-click Start-TO-Quiz.bat, then create the quiz at localhost:3000.')});
+document.querySelectorAll('a[href="/host/"]').forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById('save-quiz-btn').onclick().then(()=>location.href='lobby.html')});
 document.querySelectorAll('a[href="/"]').forEach(a=>a.href='index.html')})})()</script><script>(()=>{const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)];
 const blank=()=>({text:'',options:['','','',''],correct:0,time:20,points:'standard'});
 let qs=[blank()],n=0;const list=$('question-list'),items=all('.question-item'),on=items[0]?.className,off=items[1]?.className;
