@@ -1,0 +1,4 @@
+﻿/lobby     /lobby.html   200
+/host      /lobby.html   200
+/host/     /lobby.html   200
+/host/*    /lobby.html   200
