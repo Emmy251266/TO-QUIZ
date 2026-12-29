@@ -58,7 +58,7 @@
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
         <label class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[260px]">
           <span class="font-label text-label-sm text-primary uppercase tracking-wider shrink-0">Player Site URL (QR &amp; Join Link):</span>
-          <input id="player-url-input" type="url" class="flex-1 min-w-[220px] rounded-md bg-surface/10 border border-primary/40 px-3 py-1.5 font-mono text-body-md text-on-secondary placeholder:text-on-secondary/50 focus:border-primary focus:ring-1 focus:ring-primary" placeholder="https://to-quiz-play.netlify.app">
+          <input id="player-url-input" type="url" class="flex-1 min-w-[220px] rounded-md bg-surface/10 border border-primary/40 px-3 py-1.5 font-mono text-body-md text-on-secondary placeholder:text-on-secondary/50 focus:border-primary focus:ring-1 focus:ring-primary" placeholder="https://to-quizplay.vercel.app">
         </label>
         <div class="flex items-center gap-gutter-sm">
           <button id="save-url-btn" type="button" class="px-gutter-md py-1.5 rounded-md bg-primary text-on-primary font-label text-label-sm hover:brightness-105">Save URL</button>
@@ -75,7 +75,7 @@
     </div>
 
     <!-- Main Kahoot-Style Lobby Stage -->
-    <main class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col items-center justify-center gap-gutter-xl">
+    <main id="lobby-main" class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col items-center justify-center gap-gutter-xl">
 
       <!-- Top-Center Split Join/PIN Card + Offline QR Code -->
       <section class="flex flex-wrap items-center justify-center gap-gutter-md" aria-label="Game join details">
@@ -84,7 +84,7 @@
             <!-- Left: Join URL (kahoot.it equivalent) -->
             <div class="px-gutter-lg py-gutter-md flex flex-col justify-center border-b sm:border-b-0 sm:border-r border-outline-variant bg-surface-container-low/70">
               <span class="font-body text-body-md text-on-surface-variant">Join online at</span>
-              <span id="join-url-display" class="font-display text-headline-md text-on-surface select-all leading-tight">to-quiz-play.netlify.app</span>
+              <span id="join-url-display" class="font-display text-headline-md text-on-surface select-all leading-tight">to-quizplay.vercel.app</span>
               <span class="font-label text-label-sm text-on-surface-variant mt-0.5">Turn off data after game starts!</span>
             </div>
             <!-- Right: Big Game PIN -->
@@ -151,11 +151,18 @@
       </section>
 
     </main>
+
+    <!-- Live results (after Start) -->
+    <main id="live-main" hidden class="live relative z-10"></main>
   </div>
+
+  <link rel="stylesheet" href="assets/css/live.css">
 
   <script src="config.js"></script>
   <script src="assets/js/qrcode.js"></script>
   <script src="assets/js/supabase.min.js"></script>
+  <script src="assets/js/flow.js"></script>
+  <script src="assets/js/live.js"></script>
   <script>
     (function () {
       const cfg = window.TOQUIZ_CONFIG || {};
@@ -204,7 +211,7 @@
 
       function getPlayerSiteUrl() {
         const stored = localStorage.getItem('toquiz_player_site_url');
-        const raw = (stored || cfg.PLAYER_SITE_URL || 'https://to-quizplay.netlify.app').trim();
+        const raw = (stored || cfg.PLAYER_SITE_URL || 'https://to-quizplay.vercel.app').trim();
         return raw.replace(/\/+$/, '');
       }
 
@@ -381,6 +388,7 @@
       }
 
       async function createNewGame() {
+        showLobby();
         if (!supabase) {
           // Local preview only (until Supabase keys are added in config.js)
           const randPin = String(Math.floor(100000 + Math.random() * 900000));
@@ -432,12 +440,13 @@
               .select('id, pin, status, locked, title')
               .eq('id', parsed.id)
               .maybeSingle();
-            if (data && data.status === 'lobby') {
+            if (data && (data.status === 'lobby' || data.status === 'started')) {
               game = { ...data, host_token: parsed.host_token };
               renderQr();
               renderLock();
               await fetchPlayers();
               subscribeToPlayers();
+              if (game.status === 'started') resumeLive();
               return;
             }
           } catch (err) {}
@@ -539,17 +548,81 @@
         }
       });
 
-      startBtn.addEventListener('click', () => {
-        if (!isConfigured) {
-          showToast('Paste your Supabase URL & anon key in config.js first so phones can join online.');
-          return;
+      /* ---------- start the game ---------- */
+      function readQuiz() {
+        let quiz = [];
+        try { quiz = JSON.parse(localStorage.getItem('toquiz_quiz') || '[]'); } catch (err) {}
+        if (!Array.isArray(quiz) || !quiz.length) return { error: 'No saved quiz. Open Create Quiz, add questions, then press Host.' };
+        for (let n = 0; n < quiz.length; n++) {
+          const q = quiz[n];
+          if (!String(q.text || '').trim()) return { error: `Question ${n + 1} has no question text.` };
+          if (!Array.isArray(q.options) || q.options.length < 2) return { error: `Question ${n + 1} needs at least two answers.` };
+          if (!(q.correct >= 0 && q.correct < q.options.length)) return { error: `Question ${n + 1}: mark the correct answer.` };
         }
-        if (players.length === 0) {
-          showToast('Wait for at least 1 phone to join first! Step 2 will send the full quiz pack to every phone so they can turn off data and play.');
-        } else {
-          showToast(`Step 1 works (${players.length} player${players.length === 1 ? '' : 's'} live in lobby)! Step 2 will add Create Quiz + offline-after-start gameplay + auto-sync scoreboard & podium.`);
+        return { quiz };
+      }
+
+      startBtn.addEventListener('click', async () => {
+        if (!supabase || !game) return showToast('Still connecting. Try again in a moment.');
+        if (players.length === 0) return showToast('Wait for at least 1 player to join first.');
+        const { quiz, error: quizError } = readQuiz();
+        if (quizError) return showToast(quizError);
+
+        startBtn.disabled = true;
+        showToast('Starting...');
+        const offset = await window.TOQUIZ_FLOW.clockOffset();
+        quiz[0].startAt = Date.now() + offset + window.TOQUIZ_FLOW.T.lead;
+        const { data, error } = await supabase.rpc('host_start_game', {
+          p_game_id: String(game.id),
+          p_host_token: String(game.host_token),
+          p_quiz: quiz,
+        });
+        startBtn.disabled = false;
+        if (error || !data || !data.ok) {
+          return showToast((data && data.error) || `Could not start. Did you run step2.sql in Supabase? ${error ? error.message : ''}`);
         }
+        game.status = 'started';
+        toastBanner.hidden = true;
+        lobbyMain.hidden = true;
+        live.start(quiz, offset);
       });
+
+      /* ---------- the live quiz screens (assets/js/live.js) ---------- */
+      const lobbyMain = document.getElementById('lobby-main');
+      const liveMain = document.getElementById('live-main');
+      const live = window.TOQUIZ_LIVE({
+        root: liveMain,
+        newGame: () => newPinBtn.click(),
+        toast: showToast,
+        avatar: sanitizeAvatarPath,
+        async results() {
+          if (!game || game.status !== 'started') return null;
+          const gameId = game.id;
+          const [{ data }] = await Promise.all([
+            supabase.from('quiz_results').select('player_id, score, correct, total_ms, created_at').eq('game_id', String(gameId)),
+            fetchPlayers(),
+          ]);
+          if (!data || !game || game.id !== gameId) return null;
+          const byId = new Map(players.map((p) => [String(p.id), p]));
+          const rows = data
+            .filter((r) => byId.has(r.player_id))
+            .sort((a, b) => b.score - a.score || a.total_ms - b.total_ms || a.created_at.localeCompare(b.created_at))
+            .map((r) => ({ score: r.score, correct: r.correct, nickname: byId.get(r.player_id).nickname, avatar: byId.get(r.player_id).avatar }));
+          return { rows, players: players.length };
+        },
+      });
+
+      async function resumeLive() {
+        const { data } = await supabase.from('games').select('quiz_pack').eq('id', game.id).maybeSingle();
+        if (!data || !Array.isArray(data.quiz_pack)) return showToast('Could not reload the quiz. Press New PIN to start again.');
+        lobbyMain.hidden = true;
+        live.start(data.quiz_pack, await window.TOQUIZ_FLOW.clockOffset());
+      }
+
+      function showLobby() {
+        live.stop();
+        lobbyMain.hidden = false;
+      }
 
       init();
     })();
