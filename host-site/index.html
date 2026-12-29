@@ -204,7 +204,7 @@
 
       function getPlayerSiteUrl() {
         const stored = localStorage.getItem('toquiz_player_site_url');
-        const raw = (stored || cfg.PLAYER_SITE_URL || 'https://to-quiz-play.netlify.app').trim();
+        const raw = (stored || cfg.PLAYER_SITE_URL || 'https://to-quizplay.netlify.app').trim();
         return raw.replace(/\/+$/, '');
       }
 

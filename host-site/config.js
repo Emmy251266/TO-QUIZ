@@ -8,6 +8,6 @@ window.TOQUIZ_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_TpLRxJpxNnJUITyWKOlhlw_3I7XmolJ',
   // Your separate Netlify player site URL (like kahoot.it)
   // You can also change this anytime inside the Host Lobby Settings gear!
-  PLAYER_SITE_URL: 'https://to-quiz-play.netlify.app',
+  PLAYER_SITE_URL: 'https://to-quizplay.netlify.app',
   HOST_SITE_URL: 'https://to-quiz-hub.netlify.app',
 };
