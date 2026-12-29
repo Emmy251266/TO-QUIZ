@@ -1,0 +1,9 @@
+{
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/lobby", "destination": "/lobby.html" },
+    { "source": "/host", "destination": "/lobby.html" },
+    { "source": "/host/", "destination": "/lobby.html" },
+    { "source": "/host/(.*)", "destination": "/lobby.html" }
+  ]
+}
