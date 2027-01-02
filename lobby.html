@@ -26,10 +26,6 @@
           <img src="assets/logos/to-badge-black-on-yellow-gold.png" alt="T.O Crown Logo" class="w-9 h-9 rounded-md object-cover border border-primary/60">
           <img src="assets/logos/to-name-gold.png" alt="TO-Quiz" class="h-6 w-auto object-contain">
         </a>
-        <span id="connection-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface/10 border border-outline-variant/30 font-label text-label-sm text-on-secondary/85">
-          <span id="connection-dot" class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-          <span id="connection-label">Connecting...</span>
-        </span>
       </div>
 
       <div class="flex items-center gap-gutter-sm shrink-0">
@@ -37,33 +33,8 @@
           <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
         </button>
 
-        <button id="settings-btn" type="button" aria-label="Lobby settings" title="Configure player site URL" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/10 text-on-secondary hover:bg-surface/20 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
-        </button>
-
       </div>
     </header>
-
-    <!-- Settings Drawer (edit separate player site URL for QR code) -->
-    <div id="settings-panel" hidden class="relative z-20 bg-secondary/95 text-on-secondary border-b border-primary/30 px-gutter-lg py-gutter-md">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
-        <label class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[260px]">
-          <span class="font-label text-label-sm text-primary uppercase tracking-wider shrink-0">Player Site URL (QR &amp; Join Link):</span>
-          <input id="player-url-input" type="url" class="flex-1 min-w-[220px] rounded-md bg-surface/10 border border-primary/40 px-3 py-1.5 font-mono text-body-md text-on-secondary placeholder:text-on-secondary/50 focus:border-primary focus:ring-1 focus:ring-primary" placeholder="https://to-quizplay.vercel.app">
-        </label>
-        <div class="flex items-center gap-gutter-sm">
-          <button id="save-url-btn" type="button" class="px-gutter-md py-1.5 rounded-md bg-primary text-on-primary font-label text-label-sm hover:brightness-105">Save URL</button>
-          <button id="settings-close-btn" type="button" class="text-label-sm text-on-secondary/75 hover:text-on-secondary underline">Close</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Setup Notice Banner (only visible if config.js still has placeholder Supabase keys) -->
-    <div id="setup-banner" hidden class="relative z-20 bg-primary-container border-b border-primary px-gutter-lg py-gutter-sm text-center">
-      <p class="font-label text-label-md text-on-primary-container">
-        <strong>One step left to go live:</strong> paste your Supabase URL &amp; anon key into <code class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant font-mono">config.js</code> and run <code class="px-1.5 py-0.5 rounded bg-surface border border-outline-variant font-mono">supabase/schema.sql</code>. See <code class="font-mono">SETUP-GUIDE.md</code>.
-      </p>
-    </div>
 
     <!-- Lobby: layout copied from the approved preview -->
     <main id="lobby-main">
@@ -114,16 +85,7 @@
       const lockBtn = document.getElementById('lobby-lock-btn');
       const lockIcon = document.getElementById('lock-icon');
       const lockPill = document.getElementById('lock-status-pill');
-      const newPinBtn = document.getElementById('new-pin-btn');
       const startBtn = document.getElementById('start-game-btn');
-      const settingsBtn = document.getElementById('settings-btn');
-      const settingsPanel = document.getElementById('settings-panel');
-      const settingsCloseBtn = document.getElementById('settings-close-btn');
-      const playerUrlInput = document.getElementById('player-url-input');
-      const saveUrlBtn = document.getElementById('save-url-btn');
-      const connectionDot = document.getElementById('connection-dot');
-      const connectionLabel = document.getElementById('connection-label');
-      const setupBanner = document.getElementById('setup-banner');
       const toastBanner = document.getElementById('toast-banner');
       const toastText = document.getElementById('toast-text');
 
@@ -153,8 +115,7 @@
       }
 
       function getPlayerSiteUrl() {
-        const stored = localStorage.getItem('toquiz_player_site_url');
-        const raw = (stored || cfg.PLAYER_SITE_URL || 'https://to-quizplay.vercel.app').trim();
+        const raw = (cfg.PLAYER_SITE_URL || 'https://to-quizplay.vercel.app').trim();
         return raw.replace(/\/+$/, '');
       }
 
@@ -168,11 +129,6 @@
         return d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d;
       }
 
-      function setStatus(label, colorClass) {
-        connectionLabel.textContent = label;
-        connectionDot.className = `w-2 h-2 rounded-full ${colorClass}`;
-      }
-
       function showToast(msg) {
         toastText.textContent = msg;
         toastBanner.hidden = false;
@@ -183,7 +139,6 @@
       function renderQr() {
         const url = getJoinUrl();
         joinUrlDisplay.textContent = getPlayerSiteUrl().replace(/^https?:\/\//i, '');
-        playerUrlInput.value = getPlayerSiteUrl();
 
         if (!game) return;
         stage.pin(formatPin(game.pin));
@@ -276,11 +231,7 @@
           }, () => {
             fetchPlayers();
           })
-          .subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-              setStatus('Live Online', 'bg-success');
-            }
-          });
+          .subscribe();
       }
 
       async function createNewGame() {
@@ -297,11 +248,9 @@
           return;
         }
 
-        setStatus('Creating PIN...', 'bg-primary animate-pulse');
         const { data, error } = await supabase.rpc('host_create_game', { p_title: 'TO-Quiz Live' });
         if (error || !data) {
-          setStatus('Connection Error', 'bg-error');
-          showToast('Could not create game lobby. Check your Supabase URL, anon key, and schema.sql.');
+          showToast('Could not create the game. Check your internet and refresh the page.');
           return;
         }
 
@@ -318,8 +267,6 @@
 
       async function init() {
         if (!isConfigured) {
-          setupBanner.hidden = false;
-          setStatus('Setup Needed', 'bg-primary');
           await createNewGame();
           return;
         }
@@ -383,14 +330,15 @@
         }
       });
 
-      newPinBtn.addEventListener('click', async () => {
+      document.getElementById('new-pin-btn').addEventListener('click', () => playAgain());
+
+      async function playAgain() {
         if (players.length > 0 && !window.confirm('Generate a new Game PIN? Current players will need to rejoin.')) {
           return;
         }
         sessionStorage.removeItem('toquiz_host_game');
         await createNewGame();
-        showToast('New Game PIN & QR code generated.');
-      });
+      }
 
       copyBtn.addEventListener('click', async () => {
         const url = getJoinUrl();
@@ -410,24 +358,6 @@
         }
         copyLabel.textContent = copied ? 'Copied!' : 'Select link above';
         setTimeout(() => { copyLabel.textContent = 'Copy join link'; }, 1800);
-      });
-
-      settingsBtn.addEventListener('click', () => {
-        settingsPanel.hidden = !settingsPanel.hidden;
-      });
-      settingsCloseBtn.addEventListener('click', () => {
-        settingsPanel.hidden = true;
-      });
-      saveUrlBtn.addEventListener('click', () => {
-        const val = playerUrlInput.value.trim().replace(/\/+$/, '');
-        if (!val || !/^https?:\/\//i.test(val)) {
-          showToast('Please enter a full URL starting with https://');
-          return;
-        }
-        localStorage.setItem('toquiz_player_site_url', val);
-        renderQr();
-        settingsPanel.hidden = true;
-        showToast('Player join link & QR code updated.');
       });
 
       /* ---------- start the game ---------- */
@@ -462,7 +392,8 @@
         });
         startBtn.disabled = false;
         if (error || !data || !data.ok) {
-          return showToast((data && data.error) || `Could not start. Did you run step2.sql in Supabase? ${error ? error.message : ''}`);
+          console.error(error || data);
+          return showToast('Could not start the game. Check your internet and try again.');
         }
         game.status = 'started';
         toastBanner.hidden = true;
@@ -476,7 +407,7 @@
       const liveMain = document.getElementById('live-main');
       const live = window.TOQUIZ_LIVE({
         root: liveMain,
-        newGame: () => newPinBtn.click(),
+        newGame: playAgain,
         toast: showToast,
         avatar: sanitizeAvatarPath,
         async results() {
@@ -498,7 +429,7 @@
 
       async function resumeLive() {
         const { data } = await supabase.from('games').select('quiz_pack').eq('id', game.id).maybeSingle();
-        if (!data || !Array.isArray(data.quiz_pack)) return showToast('Could not reload the quiz. Press New PIN to start again.');
+        if (!data || !Array.isArray(data.quiz_pack)) return showToast('Could not reload the quiz. Close this tab and press Host again.');
         lobbyMain.hidden = true;
         live.start(data.quiz_pack, await window.TOQUIZ_FLOW.clockOffset());
       }

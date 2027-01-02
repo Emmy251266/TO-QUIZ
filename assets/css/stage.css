@@ -73,3 +73,16 @@
 /* battle screen also covers the bars above and below it */
 #fx #f{overflow:visible}
 #fx #battle{box-shadow:0 0 0 100vmax #07070a}
+/* Kahoot-size lobby: bigger join card, PIN, QR and Start */
+#lobby-main #card{height:124px}
+#lobby-main #url{font-size:23px}
+#lobby-main #pin{min-width:360px}
+#lobby-main #pin small{font-size:18px}
+#lobby-main #pin b{font-size:84px}
+#lobby-main #qr-container{width:124px;height:124px}
+#lobby-main #logo{top:208px;width:190px;margin-left:-95px}
+#lobby-main #waitw{top:416px}
+#lobby-main #list{top:488px;bottom:14px;max-height:none;left:30px;right:30px;align-content:flex-start}
+#lobby-main #start-game-btn{font-size:28px;padding:14px 46px;top:210px}
+#lobby-main #toast-banner{top:auto;bottom:22px}
+#fx #battle{width:100%;height:100%}

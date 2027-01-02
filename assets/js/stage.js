@@ -1,16 +1,19 @@
 /* Lobby stage. The drawing, music and start timing are copied from the approved preview. */
 window.TOQUIZ_STAGE = function (lobby) {
 const $=id=>document.getElementById(id), g=$('stage-canvas').getContext('2d');
-const fit=()=>{const k='scale('+Math.min(innerWidth/1366,innerHeight/650)+')';$('s').style.transform=k;const f=$('f');if(f)f.style.transform=k};addEventListener('resize',fit);fit();
+let W=1180,H=600;
+const fit=()=>{const k=Math.min(innerWidth/1180,innerHeight/600)||1;W=innerWidth/k;H=innerHeight/k;
+ for(const e of [$('s'),$('f')])if(e)Object.assign(e.style,{left:0,top:0,margin:0,width:W+'px',height:H+'px',transformOrigin:'0 0',transform:'scale('+k+')'});
+ const c=$('stage-canvas');c.width=Math.ceil(W);c.height=Math.ceil(H)};addEventListener('resize',fit);fit();
 const C=['#f2c12e','#f2c12e','#f2c12e','#ffe08a','#b8860b','#fff8e7','#e53935','#1e88e5','#16a34a'];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const mk=r=>({a:Math.random()*6.283,r:r??Math.random()*40+10,z:.4+Math.random(),c:C[Math.random()*C.length|0],s:Math.random()*6});
 const P=Array.from({length:260},()=>mk(Math.random()*850+10));
 let last=0;
-function draw(t){requestAnimationFrame(draw);if(lobby.hidden)return;const dt=Math.min(50,t-last)/16;last=t;const cx=683,cy=300;
+function draw(t){requestAnimationFrame(draw);if(lobby.hidden)return;const dt=Math.min(50,t-last)/16;last=t;const cx=W/2,cy=H*.46;
  const bg=g.createRadialGradient(cx,cy,20,cx,cy,760);
  bg.addColorStop(0,'#4a3708');bg.addColorStop(.45,'#17120a');bg.addColorStop(1,'#07070a');
- g.globalAlpha=1;g.fillStyle=bg;g.fillRect(0,0,1366,650);
+ g.globalAlpha=1;g.fillStyle=bg;g.fillRect(0,0,W,H);
  g.save();g.translate(cx,cy);g.rotate(t/9000);g.fillStyle='#f2c12e';g.globalAlpha=.05;
  for(let i=0;i<14;i++){g.rotate(6.283/14);g.beginPath();g.moveTo(0,0);g.lineTo(900,-70);g.lineTo(900,70);g.fill()}g.restore();
  for(const p of P){if(!still){p.r+=(.5+p.r/170)*p.z*dt;p.s+=.02*dt}if(p.r>860)Object.assign(p,mk());
@@ -61,7 +64,7 @@ document.addEventListener('fullscreenchange',()=>{const t=document.fullscreenEle
 /* a reaction floats up the screen */
 const FACES=['👏','❤️','😂','😮','🔥'];
 function float(emoji){const box=$('s');if(lobby.hidden||box.querySelectorAll('.float').length>30)return;
- const e=document.createElement('i');e.className='float';e.textContent=FACES.includes(emoji)?emoji:FACES[0];e.style.left=(80+Math.random()*1200)+'px';e.onanimationend=()=>e.remove();box.append(e);setTimeout(()=>e.remove(),3000)}
+ const e=document.createElement('i');e.className='float';e.textContent=FACES.includes(emoji)?emoji:FACES[0];e.style.left=(40+Math.random()*(W-100))+'px';e.onanimationend=()=>e.remove();box.append(e);setTimeout(()=>e.remove(),3000)}
 
 return {pin,unlock,battle,float};
 };
