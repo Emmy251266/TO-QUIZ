@@ -382,6 +382,7 @@
 
         startBtn.disabled = true;
         stage.unlock();
+        stage.fullscreen(); // must run on the tap itself, before anything is awaited
         showToast('Starting...');
         const offset = await window.TOQUIZ_FLOW.clockOffset();
         quiz[0].startAt = Date.now() + offset + window.TOQUIZ_FLOW.T.lead;

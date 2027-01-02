@@ -58,6 +58,7 @@ function battle(){
  $('fx').replaceChildren(f);fit();setTimeout(()=>f.remove(),3500)}
 
 /* full screen */
+function fullscreen(){if(!document.fullscreenElement){const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(p)p.catch(()=>{})}}
 $('full-btn').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p)p.catch(()=>{})};
 document.addEventListener('fullscreenchange',()=>{const t=document.fullscreenElement?'Exit full screen':'Full screen';$('full-btn').title=t;$('full-btn').setAttribute('aria-label',t);fit()});
 
@@ -66,5 +67,5 @@ const FACES=['👏','❤️','😂','😮','🔥'];
 function float(emoji){const box=$('s');if(lobby.hidden||box.querySelectorAll('.float').length>30)return;
  const e=document.createElement('i');e.className='float';e.textContent=FACES.includes(emoji)?emoji:FACES[0];e.style.left=(40+Math.random()*(W-100))+'px';e.onanimationend=()=>e.remove();box.append(e);setTimeout(()=>e.remove(),3000)}
 
-return {pin,unlock,battle,float};
+return {pin,unlock,battle,float,fullscreen};
 };
