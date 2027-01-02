@@ -2,6 +2,7 @@
 window.TOQUIZ_LIVE = function (host) {
   const F = window.TOQUIZ_FLOW;
   const root = host.root;
+  const DATA_OFF_MS = 4000; // end of the countdown that shows "data off"
   let quiz = [];
   let offset = 0;
   let timer = null;
@@ -69,12 +70,14 @@ window.TOQUIZ_LIVE = function (host) {
       shown = key;
       const count = `Question ${s.i + 1} of ${quiz.length}`;
       if (s.phase === 'lead') {
-        const big = node('div', 'big-pop pop', 'Get ready!');
-        const small = node('small', '', 'Phones: wait for the quiz to download, then turn data OFF');
-        big.append(small);
-        const num = node('div', 'circle');
-        num.id = 'live-time';
-        show(fill(big, num));
+        // black screen: circle countdown first, then "data off" for the last seconds
+        const off = node('div', 'lead-off');
+        const loader = node('div', 'loader');
+        loader.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="ring" cx="60" cy="60" r="52" pathLength="100"/></svg><b id="lead-num"></b>';
+        const msg = node('div', 'off-msg pop', 'Turn data OFF, everyone!');
+        msg.hidden = true;
+        off.append(node('p', 'ready', 'Get ready!'), loader, msg);
+        show(off);
       } else if (s.phase === 'popup') {
         const big = node('div', 'big-pop pop', `Question ${s.i + 1}`);
         if (q.points === 'double') big.append(node('small', '', 'Double points!'));
@@ -99,6 +102,14 @@ window.TOQUIZ_LIVE = function (host) {
       } else {
         show(node('div', 'q-banner', q.text), fill(node('div', 'title pop', `✓ ${q.options[q.correct]}`)), tiles(q, true));
       }
+    }
+    if (s.phase === 'lead' && root.querySelector('.lead-off')) {
+      const count = s.left - DATA_OFF_MS;
+      root.querySelector('.loader').hidden = count <= 0;
+      root.querySelector('.ready').hidden = count <= 0;
+      root.querySelector('.off-msg').hidden = count > 0;
+      root.querySelector('#lead-num').textContent = Math.max(0, Math.ceil(count / 1000));
+      root.querySelector('.ring').style.strokeDashoffset = 100 - 100 * Math.max(0, count / (s.dur - DATA_OFF_MS));
     }
     const clock = root.querySelector('#live-time');
     if (clock) {

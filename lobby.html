@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TO-Quiz — Host Lobby</title>
   <link rel="icon" type="image/png" href="assets/logos/to-badge-black-on-yellow-gold.png">
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tailwind.css">
+  <link rel="stylesheet" href="assets/css/live.css">
+  <link rel="stylesheet" href="assets/css/stage.css">
 </head>
 <body class="bg-background text-on-surface font-body antialiased">
   <div class="min-h-screen flex flex-col relative overflow-x-hidden">
@@ -30,26 +33,14 @@
       </div>
 
       <div class="flex items-center gap-gutter-sm shrink-0">
-        <div class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-surface/10 border border-primary/40 font-headline text-label-lg text-primary" title="Joined players">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
-          <span id="player-count-label" class="tabular-nums">0</span>
-        </div>
-
         <button id="new-pin-btn" type="button" aria-label="Generate new PIN" title="Generate new game PIN" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/10 text-on-secondary hover:bg-surface/20 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
-        </button>
-
-        <button id="lobby-sound-btn" type="button" aria-label="Toggle join sound" title="Toggle join chime" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/10 text-on-secondary hover:bg-surface/20 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span id="sound-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">volume_up</span>
         </button>
 
         <button id="settings-btn" type="button" aria-label="Lobby settings" title="Configure player site URL" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/10 text-on-secondary hover:bg-surface/20 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
         </button>
 
-        <button id="fullscreen-btn" type="button" aria-label="Fullscreen" title="Toggle fullscreen" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface/10 text-on-secondary hover:bg-surface/20 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span id="fullscreen-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">fullscreen</span>
-        </button>
       </div>
     </header>
 
@@ -74,95 +65,34 @@
       </p>
     </div>
 
-    <!-- Main Kahoot-Style Lobby Stage -->
-    <main id="lobby-main" class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col items-center justify-center gap-gutter-xl">
-
-      <!-- Top-Center Split Join/PIN Card + Offline QR Code -->
-      <section class="flex flex-wrap items-center justify-center gap-gutter-md" aria-label="Game join details">
-        <div class="flex flex-col items-center gap-gutter-xs">
-          <div class="bg-surface border border-outline-variant rounded-xl shadow-md flex flex-col sm:flex-row items-stretch overflow-hidden">
-            <!-- Left: Join URL (kahoot.it equivalent) -->
-            <div class="px-gutter-lg py-gutter-md flex flex-col justify-center border-b sm:border-b-0 sm:border-r border-outline-variant bg-surface-container-low/70">
-              <span class="font-body text-body-md text-on-surface-variant">Join online at</span>
-              <span id="join-url-display" class="font-display text-headline-md text-on-surface select-all leading-tight">to-quizplay.vercel.app</span>
-              <span class="font-label text-label-sm text-on-surface-variant mt-0.5">Turn off data after game starts!</span>
-            </div>
-            <!-- Right: Big Game PIN -->
-            <div class="px-gutter-xl py-gutter-sm flex flex-col justify-center bg-surface text-center sm:text-left">
-              <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Game PIN:</span>
-              <span id="pin-text" class="font-display text-display-xl text-on-surface tabular-nums select-all leading-none">--- ---</span>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-center gap-gutter-xs">
-            <button id="copy-link-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded-md bg-secondary text-on-secondary font-label text-label-sm hover:brightness-110 transition-colors duration-state-change shadow-sm">
-              <span class="material-symbols-outlined text-label-md" aria-hidden="true">content_copy</span>
-              <span id="copy-link-label">Copy join link</span>
-            </button>
-            <span id="lock-status-pill" hidden class="inline-flex items-center gap-1 px-gutter-md py-1 rounded-md bg-error-container text-on-error-container font-label text-label-sm border border-error/30 shadow-sm">
-              <span class="material-symbols-outlined text-label-md" aria-hidden="true">lock</span>
-              <span>Lobby Locked</span>
-            </span>
-          </div>
-        </div>
-
-        <!-- Adjacent Square QR Code (generated 100% locally in browser) -->
-        <div class="bg-surface p-gutter-sm rounded-xl border border-outline-variant shadow-md flex flex-col items-center gap-1">
-          <div id="qr-container" class="w-32 h-32 flex items-center justify-center bg-surface rounded-md overflow-hidden" role="img" aria-label="QR code to join TO-Quiz game">
-            <span class="font-label text-label-sm text-on-surface-variant">QR...</span>
-          </div>
-          <span class="font-label text-label-sm text-on-surface-variant">Scan to fill PIN</span>
-        </div>
-      </section>
-
-      <!-- Middle Stage: Center Waiting Pill + Right-Aligned Lock & Start Controls -->
-      <section class="w-full grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-gutter-md" aria-label="Lobby controls">
-        <div class="hidden md:block"></div>
-
-        <div class="justify-self-center bg-surface/95 border border-outline-variant rounded-lg px-gutter-xl py-gutter-sm shadow-sm">
-          <span id="waiting-headline" class="font-headline text-headline-md text-on-surface">Waiting for participants</span>
-        </div>
-
-        <div class="justify-self-center md:justify-self-end flex items-center gap-gutter-xs">
-          <button id="lobby-lock-btn" type="button" aria-label="Lock lobby" title="Lock / unlock lobby" class="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-secondary text-on-secondary border border-outline-variant hover:brightness-110 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            <span id="lock-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">lock_open</span>
-          </button>
-
-          <button type="button" id="start-game-btn" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-2.5 rounded-lg bg-primary text-on-primary font-headline text-headline-md border-b-4 border-on-primary-container hover:brightness-105 active:translate-y-0.5 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary shadow-md">
-            <span>Start</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Toast Banner -->
-      <div id="toast-banner" hidden class="bg-secondary text-on-secondary border border-primary/40 rounded-lg px-gutter-lg py-gutter-sm shadow-md font-label text-label-md flex items-center gap-gutter-sm max-w-2xl text-center">
-        <span class="material-symbols-outlined text-primary text-title-md shrink-0" aria-hidden="true">info</span>
-        <span id="toast-text"></span>
+    <!-- Lobby: layout copied from the approved preview -->
+    <main id="lobby-main">
+      <div id="s"><canvas id="stage-canvas" width="1366" height="650" aria-hidden="true"></canvas>
+        <div class="a" id="top"><img alt="TO-Quiz" src="assets/logos/to-name-gold.png"><span id="react" title="Reactions" aria-label="Reactions"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M13 3.1A9 9 0 1 0 20.9 11"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01M19 2v6M16 5h6"/></svg><b id="react-count">0</b></span><span id="cnt" aria-label="Players joined"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M2 22c0-6 4.500-9 10-9s10 3 10 9z"/></svg><b id="player-count-label">0</b></span><button id="lobby-sound-btn" type="button" aria-label="Turn sound on"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button><button id="full-btn" type="button" aria-label="Full screen" title="Full screen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div>
+        <div class="a" id="ready"><span>Get your crown ready</span></div>
+        <div class="a" id="join"><div id="card"><div id="url">Join at<b id="join-url-display">to-quizplay.vercel.app</b></div><div id="pin"><small>Game PIN:</small><b id="pin-text">Loading PIN</b></div></div><div id="qr-container" role="img" aria-label="QR code to join"></div></div>
+        <img class="a" id="logo" alt="T.O TO-Quiz" src="assets/logos/to-badge-gold.png">
+        <div class="a" id="waitw"><span id="wait">Waiting for players</span></div>
+        <button class="a" id="start-game-btn" type="button">Start</button>
+        <div class="a" id="list"></div>
+        <div id="toast-banner" role="status" hidden><span id="toast-text"></span></div>
+        <div id="credit">Sound: <a href="https://budgetpixel.com/sfx/royal-trumpet-fanfare-30e17f52" target="_blank" rel="noopener">Royal Trumpet Fanfare, BudgetPixel AI</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)</div>
       </div>
-
-      <!-- Joined Players Grid (Real Players Only!) -->
-      <section class="w-full" aria-label="Joined players">
-        <div id="empty-players-state" class="max-w-lg mx-auto bg-surface/95 border border-dashed border-outline-variant rounded-xl px-gutter-xl py-gutter-lg text-center flex flex-col items-center gap-gutter-xs shadow-sm">
-          <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">qr_code_scanner</span>
-          <p class="font-headline text-title-lg text-on-surface">No players yet</p>
-          <p class="font-body text-body-md text-on-surface-variant">Players scan the QR code or visit the join link above, enter the PIN, and appear right here live.</p>
-        </div>
-        <div id="player-grid" class="flex flex-wrap items-center justify-center gap-gutter-md"></div>
-      </section>
-
+      <div hidden><button id="copy-link-btn" type="button"><span id="copy-link-label"></span></button><button id="lobby-lock-btn" type="button"><span id="lock-icon"></span></button><span id="lock-status-pill"></span><span id="waiting-headline"></span><div id="empty-players-state"></div></div>
     </main>
+    <div id="fx"></div>
 
     <!-- Live results (after Start) -->
     <main id="live-main" hidden class="live relative z-10"></main>
   </div>
 
-  <link rel="stylesheet" href="assets/css/live.css">
 
   <script src="config.js"></script>
   <script src="assets/js/qrcode.js"></script>
   <script src="assets/js/supabase.min.js"></script>
   <script src="assets/js/flow.js"></script>
   <script src="assets/js/live.js"></script>
+  <script src="assets/js/stage.js"></script>
   <script>
     (function () {
       const cfg = window.TOQUIZ_CONFIG || {};
@@ -175,7 +105,7 @@
       const pinText = document.getElementById('pin-text');
       const joinUrlDisplay = document.getElementById('join-url-display');
       const qrContainer = document.getElementById('qr-container');
-      const playerGrid = document.getElementById('player-grid');
+      const playerGrid = document.getElementById('list');
       const emptyState = document.getElementById('empty-players-state');
       const countLabel = document.getElementById('player-count-label');
       const waitingHeadline = document.getElementById('waiting-headline');
@@ -186,21 +116,18 @@
       const lockPill = document.getElementById('lock-status-pill');
       const newPinBtn = document.getElementById('new-pin-btn');
       const startBtn = document.getElementById('start-game-btn');
-      const soundBtn = document.getElementById('lobby-sound-btn');
-      const soundIcon = document.getElementById('sound-icon');
       const settingsBtn = document.getElementById('settings-btn');
       const settingsPanel = document.getElementById('settings-panel');
       const settingsCloseBtn = document.getElementById('settings-close-btn');
       const playerUrlInput = document.getElementById('player-url-input');
       const saveUrlBtn = document.getElementById('save-url-btn');
-      const fullscreenBtn = document.getElementById('fullscreen-btn');
-      const fullscreenIcon = document.getElementById('fullscreen-icon');
       const connectionDot = document.getElementById('connection-dot');
       const connectionLabel = document.getElementById('connection-label');
       const setupBanner = document.getElementById('setup-banner');
       const toastBanner = document.getElementById('toast-banner');
       const toastText = document.getElementById('toast-text');
 
+      const stage = window.TOQUIZ_STAGE(document.getElementById('lobby-main'));
       let supabase = null;
       let game = null; // { id, pin, host_token, locked, status }
       let players = [];
@@ -208,6 +135,22 @@
       let soundEnabled = true;
       let toastTimer = null;
       let playersChannel = null;
+      let reactChannel = null;
+      let reactions = 0;
+
+      // Emoji counter: phones send a "react" message on this game's channel.
+      function listenReactions() {
+        if (reactChannel) supabase.removeChannel(reactChannel);
+        reactions = 0;
+        document.getElementById('react-count').textContent = '0';
+        reactChannel = supabase
+          .channel(`toquiz-reactions-${game.pin}`)
+          .on('broadcast', { event: 'react' }, (msg) => {
+            document.getElementById('react-count').textContent = String(++reactions);
+            stage.float(msg.payload && msg.payload.emoji);
+          })
+          .subscribe();
+      }
 
       function getPlayerSiteUrl() {
         const stored = localStorage.getItem('toquiz_player_site_url');
@@ -237,33 +180,13 @@
         toastTimer = setTimeout(() => { toastBanner.hidden = true; }, 4500);
       }
 
-      function playJoinChime() {
-        if (!soundEnabled) return;
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.12);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.26);
-        } catch (err) {}
-      }
-
       function renderQr() {
         const url = getJoinUrl();
         joinUrlDisplay.textContent = getPlayerSiteUrl().replace(/^https?:\/\//i, '');
         playerUrlInput.value = getPlayerSiteUrl();
 
         if (!game) return;
-        pinText.textContent = formatPin(game.pin);
+        stage.pin(formatPin(game.pin));
 
         try {
           const qr = qrcode(0, 'M');
@@ -272,7 +195,6 @@
           qrContainer.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 1, scalable: true });
           const svg = qrContainer.querySelector('svg');
           if (svg) {
-            svg.setAttribute('class', 'w-full h-full block');
             svg.style.color = '#17130A';
           }
           qrContainer.setAttribute('aria-label', `QR code to join TO-Quiz game ${game.pin}`);
@@ -303,51 +225,24 @@
         return allowed.has(raw) ? raw : 'assets/images/avatar_lion.svg';
       }
 
-      function renderPlayers(playChimeOnNew) {
-        const nextIds = new Set(players.map((p) => p.id));
-        if (playChimeOnNew) {
-          for (const id of nextIds) {
-            if (!knownPlayerIds.has(id)) {
-              playJoinChime();
-              break;
-            }
-          }
-        }
-        knownPlayerIds = nextIds;
-
+      function renderPlayers() {
+        knownPlayerIds = new Set(players.map((p) => p.id));
         countLabel.textContent = String(players.length);
-        emptyState.hidden = players.length > 0;
-        waitingHeadline.textContent = players.length === 0
-          ? 'Waiting for participants'
-          : players.length === 1
-            ? '1 participant ready'
-            : `${players.length} participants ready`;
-
-        playerGrid.innerHTML = '';
+        const shownChips = new Map([...playerGrid.children].map((c) => [c.dataset.playerId, c]));
         for (const p of players) {
-          const chip = document.createElement('span');
-          chip.className = 'player-chip animate-pop-in inline-flex items-center gap-gutter-sm pl-2 pr-2 py-1.5 rounded-full bg-surface/95 border border-outline-variant text-on-surface font-headline text-title-md shadow-sm';
-
+          if (shownChips.delete(String(p.id))) continue;
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip remove-player';
+          chip.title = `Remove ${p.nickname}`;
+          chip.dataset.playerId = p.id;
           const img = document.createElement('img');
           img.src = sanitizeAvatarPath(p.avatar);
           img.alt = '';
-          img.className = 'w-9 h-9 rounded-full object-cover border border-outline-variant shrink-0 bg-primary-container';
-
-          const name = document.createElement('span');
-          name.textContent = p.nickname;
-
-          const removeBtn = document.createElement('button');
-          removeBtn.type = 'button';
-          removeBtn.className = 'remove-player inline-flex items-center justify-center w-6 h-6 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface';
-          removeBtn.setAttribute('aria-label', `Remove ${p.nickname}`);
-          removeBtn.dataset.playerId = p.id;
-          removeBtn.innerHTML = '<span class="material-symbols-outlined text-label-lg" aria-hidden="true">close</span>';
-
-          chip.appendChild(img);
-          chip.appendChild(name);
-          chip.appendChild(removeBtn);
+          chip.append(img, document.createTextNode(p.nickname));
           playerGrid.appendChild(chip);
         }
+        shownChips.forEach((c) => c.remove());
       }
 
       async function fetchPlayers() {
@@ -366,6 +261,7 @@
       }
 
       function subscribeToPlayers() {
+        listenReactions();
         if (playersChannel) {
           supabase.removeChannel(playersChannel);
           playersChannel = null;
@@ -460,6 +356,7 @@
         const btn = e.target.closest('.remove-player');
         if (!btn || !supabase || !game) return;
         const playerId = btn.dataset.playerId;
+        if (!window.confirm(`${btn.title}?`)) return;
         await supabase.rpc('host_kick_player', {
           p_game_id: game.id,
           p_host_token: game.host_token,
@@ -515,11 +412,6 @@
         setTimeout(() => { copyLabel.textContent = 'Copy join link'; }, 1800);
       });
 
-      soundBtn.addEventListener('click', () => {
-        soundEnabled = !soundEnabled;
-        soundIcon.textContent = soundEnabled ? 'volume_up' : 'volume_off';
-      });
-
       settingsBtn.addEventListener('click', () => {
         settingsPanel.hidden = !settingsPanel.hidden;
       });
@@ -536,16 +428,6 @@
         renderQr();
         settingsPanel.hidden = true;
         showToast('Player join link & QR code updated.');
-      });
-
-      fullscreenBtn.addEventListener('click', () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-          fullscreenIcon.textContent = 'fullscreen_exit';
-        } else {
-          document.exitFullscreen?.().catch(() => {});
-          fullscreenIcon.textContent = 'fullscreen';
-        }
       });
 
       /* ---------- start the game ---------- */
@@ -569,6 +451,7 @@
         if (quizError) return showToast(quizError);
 
         startBtn.disabled = true;
+        stage.unlock();
         showToast('Starting...');
         const offset = await window.TOQUIZ_FLOW.clockOffset();
         quiz[0].startAt = Date.now() + offset + window.TOQUIZ_FLOW.T.lead;
@@ -583,8 +466,9 @@
         }
         game.status = 'started';
         toastBanner.hidden = true;
-        lobbyMain.hidden = true;
         live.start(quiz, offset);
+        stage.battle();
+        setTimeout(() => { lobbyMain.hidden = true; }, 450);
       });
 
       /* ---------- the live quiz screens (assets/js/live.js) ---------- */
