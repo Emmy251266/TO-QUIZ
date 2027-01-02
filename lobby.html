@@ -466,9 +466,9 @@
         }
         game.status = 'started';
         toastBanner.hidden = true;
-        live.start(quiz, offset);
         stage.battle();
-        setTimeout(() => { lobbyMain.hidden = true; }, 450);
+        // show the countdown only once the battle screen fully covers the page
+        setTimeout(() => { lobbyMain.hidden = true; live.start(quiz, offset); }, 450);
       });
 
       /* ---------- the live quiz screens (assets/js/live.js) ---------- */

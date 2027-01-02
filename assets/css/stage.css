@@ -70,3 +70,6 @@
 .live .lead-off .ring{stroke:#f2c12e;stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .1s linear}
 .live .lead-off #lead-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px}
 .live .lead-off .off-msg{font-size:clamp(44px,6vw,88px);color:#f2c12e;padding:0 24px}
+/* battle screen also covers the bars above and below it */
+#fx #f{overflow:visible}
+#fx #battle{box-shadow:0 0 0 100vmax #07070a}
